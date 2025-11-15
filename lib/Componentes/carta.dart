@@ -147,7 +147,58 @@ class Carta extends PositionComponent with TapCallbacks, DragCallbacks {
   void onDragEnd(DragEndEvent event) {
     // Al terminar de arrastrar, seEstaMoviendo vuelve a false
     seEstaMoviendo = false;
+    onDragFinalizado(); // ✅ NUEVO: Llamar al método de detección de zona
     super.onDragEnd(event);
+  }
+
+  // ✅ NUEVO MÉTODO: Detectar en qué zona cayó la carta
+  void onDragFinalizado() {
+    // Buscar el tablero en el árbol del juego
+    final tablero = findGame();
+    
+    // Si encontramos el tablero, recorremos sus hijos para buscar zonas
+    if (tablero != null) {
+      for (final component in tablero.children) {
+        if (component is PositionComponent) {
+          _verificarColisionConZona(component);
+        }
+      }
+    }
+  }
+
+  // ✅ NUEVO MÉTODO: Verificar colisión con una zona específica
+  void _verificarColisionConZona(PositionComponent zona) {
+    final rectCarta = toRect();
+    final rectZona = zona.toRect();
+
+    // Verificar si la carta está dentro de la zona
+    if (rectZona.contains(rectCarta.topLeft) || 
+        rectZona.contains(rectCarta.center) ||
+        rectZona.overlaps(rectCarta)) {
+      
+      // Intentar llamar al método agregarCarta si existe en la zona
+      try {
+        if (_tieneMetodoAgregarCarta(zona)) {
+          // Usar dynamic para llamar al método sin verificación de tipos en tiempo de compilación
+          (zona as dynamic).agregarCarta(this);
+          print('Carta agregada a zona: ${zona.runtimeType}');
+        }
+      } catch (e) {
+        print('Error al agregar carta a zona: $e');
+      }
+    }
+  }
+
+  // ✅ NUEVO MÉTODO: Verificar si la zona tiene el método agregarCarta
+  bool _tieneMetodoAgregarCarta(PositionComponent zona) {
+    try {
+      // Intentar acceder al método usando dynamic
+      final dynamic zonaDynamic = zona;
+      final metodo = zonaDynamic.agregarCarta;
+      return metodo is Function;
+    } catch (e) {
+      return false;
+    }
   }
 
   // --- LÓGICA DE TAP: Solo Tap Seco ---

@@ -1,28 +1,51 @@
 import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
 
-class Mazo extends RectangleComponent {
+class Mazo extends PositionComponent {
   final bool jugador;
 
-  Mazo({required this.jugador})
-      : super(paint: Paint()..color = Colors.transparent);
+  Mazo({required this.jugador});
 
   @override
-  bool get debugMode => true;
-  // void render(Canvas canvas) {
-  //   super.render(canvas);
+  Future<void> onLoad() async {
+    await super.onLoad();
+  }
 
-  //   // Se activa esto para ver visualmente las zonas
-  //   final borde = Paint()
-  //     ..color = jugador ? Colors.greenAccent : Colors.redAccent
-  //     ..style = PaintingStyle.stroke
-  //     ..strokeWidth = 2;
+  @override
+  void render(Canvas canvas) {
+    // ✅ CORREGIDO: Diferentes colores sin usar withOpacity
+    final Color colorMazo = jugador 
+        ? const Color.fromRGBO(139, 69, 19, 0.5)   // Brown jugador
+        : const Color.fromRGBO(101, 67, 33, 0.5);  // Brown oponente
 
-  //   canvas.drawRect(size.toRect(), borde);
-  // }
+    final paint = Paint()
+      ..color = colorMazo
+      ..style = PaintingStyle.fill;
 
-  // Aqui empezar la logica de la zona de campocuando se ingrese una carta
-  void alEntrarCarta() {
-    
+    final borderPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    canvas.drawRect(size.toRect(), paint);
+    canvas.drawRect(size.toRect(), borderPaint);
+
+    // Texto identificador
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: 'Mazo ${jugador ? 'Jugador' : 'Oponente'}',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    );
+    textPainter.layout();
+    textPainter.paint(
+      canvas,
+      Offset(size.x / 2 - textPainter.width / 2, size.y / 2 - textPainter.height / 2),
+    );
   }
 }

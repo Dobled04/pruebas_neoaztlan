@@ -1,19 +1,15 @@
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:neoaztlan/Componentes/avatar.dart';
+import 'package:flutter/material.dart';
 import 'package:neoaztlan/Componentes/carta.dart';
-import 'package:neoaztlan/Zonas_Juego/campo.dart';
-import 'package:neoaztlan/Zonas_Juego/altar.dart';
-import 'package:neoaztlan/Zonas_Juego/inframundo.dart';
-import 'package:neoaztlan/Zonas_Juego/destierro.dart';
-import 'package:neoaztlan/Zonas_Juego/aislamiento.dart';
+import 'package:neoaztlan/Componentes/placeholder_carta.dart';
 import 'package:neoaztlan/Zonas_Juego/mazo.dart';
-import 'package:neoaztlan/Componentes/vida.dart';
-import 'package:neoaztlan/Componentes/tonal.dart';
+import 'package:neoaztlan/Zonas_Juego/zona_batalla.dart';
 
 class Tablero extends FlameGame {
   SpriteComponent? fondo;
   final List<PositionComponent> zonas = [];
+  final List<PlaceholderCarta> placeholders = [];
 
   @override
   Future<void> onLoad() async {
@@ -30,93 +26,62 @@ class Tablero extends FlameGame {
     add(fondo!);
 
     _crearZonas();
+    _crearPlaceholders();
     _reacomodarZonas(size);
-
-    // Añadir cartas de prueba con la nueva implementación
     _agregarCartasDePrueba();
+    
+    // Mostrar todos los placeholders al inicio
+    _mostrarTodosLosPlaceholders();
   }
 
   void _crearZonas() {
-    // Campo (jugador y oponente)
-    final campoJugador = Campo(jugador: true);
-    final campoOponente = Campo(jugador: false);
-
-    // Zona Altar
-    final altarJugador = Altar(jugador: true);
-    final altarOponente = Altar(jugador: false);
-
-    // Zona Inframundos
-    final inframundosJugador = Inframundo(jugador: true);
-    final inframundosOponente = Inframundo(jugador: false);
-
-    // Zona Destierro
-    final destierroJugador = Destierro(jugador: true);
-    final destierroOponente = Destierro(jugador: false);
-
-    // Zona Aislamiento
-    final aislamientoJugador = Aislamiento(jugador: true);
-    final aislamientoOponente = Aislamiento(jugador: false);
-
-    // Zona Mazo
+    // Usamos solo las zonas que existen actualmente
     final mazoJugador = Mazo(jugador: true);
     final mazoOponente = Mazo(jugador: false);
-
-    // Vida
-    final vidaJugador = Vida(jugador: true);
-    final vidaOponente = Vida(jugador: false);
-
-    // Avatar
-    final avatarJugador = Avatar(jugador: true);
-    final avatarOponente = Avatar(jugador: false);
-
-    // Tonal
-    final tonalJugador = Tonal(jugador: true);
-    final tonalOponente = Tonal(jugador: false);
+    final zonaBatalla = ZonaBatalla();
 
     zonas.addAll([
-      campoJugador,
-      campoOponente,
-      altarJugador,
-      altarOponente,
-      inframundosJugador,
-      inframundosOponente,
-      destierroJugador,
-      destierroOponente,
-      aislamientoJugador,
-      aislamientoOponente,
       mazoJugador,
       mazoOponente,
-      vidaJugador,
-      vidaOponente,
-      avatarJugador,
-      avatarOponente,
-      tonalJugador,
-      tonalOponente
+      zonaBatalla,
     ]);
     addAll(zonas);
   }
 
+  void _crearPlaceholders() {
+    placeholders.clear();
+
+    // Placeholders para ZonaBatalla (8 slots) - 4 para jugador, 4 para oponente
+    for (int i = 0; i < 8; i++) {
+      final bool esJugador = i < 4;
+      placeholders.add(PlaceholderCarta(
+        tipoZona: 'zona_batalla',
+        indice: i,
+        color: esJugador 
+            ? const Color.fromRGBO(0, 0, 255, 0.3)  // Azul para jugador
+            : const Color.fromRGBO(255, 0, 0, 0.3), // Rojo para oponente
+      ));
+    }
+
+    // Agregar todos los placeholders al juego
+    addAll(placeholders);
+  }
+
   void _agregarCartasDePrueba() {
-    // Añadir cartas de prueba con diferentes estados
-    final cartaArrastrableDePrueba = CartaGuerrero(position: Vector2(300, 300));
-    cartaArrastrableDePrueba.mostrandoFrente = true; // Mostrar frente
-    add(cartaArrastrableDePrueba);
+    // Añadir cartas de prueba
+    final cartaGuerrero = CartaGuerrero(position: Vector2(300, 300));
+    add(cartaGuerrero);
 
-    final dios = CartaDios(position: Vector2(50, 50));
-    dios.mostrandoFrente = false; // Mostrar reverso
-    add(dios);
+    final cartaDios = CartaDios(position: Vector2(50, 50));
+    add(cartaDios);
 
-    final leyenda = CartaLeyenda(position: Vector2(100, 200));
-    leyenda.mostrandoFrente = true; // Mostrar frente
-    add(leyenda);
+    final cartaLeyenda = CartaLeyenda(position: Vector2(100, 200));
+    add(cartaLeyenda);
 
-    // Algunas cartas adicionales para probar
-    final mito1 = CartaMito(position: Vector2(400, 300));
-    mito1.mostrandoFrente = false; // Mostrar reverso
-    add(mito1);
+    final cartaMito = CartaMito(position: Vector2(400, 300));
+    add(cartaMito);
 
     final guerrero2 = CartaGuerrero(position: Vector2(500, 400));
-    guerrero2.mostrandoFrente = true; // Mostrar frente
     add(guerrero2);
   }
 
@@ -125,47 +90,7 @@ class Tablero extends FlameGame {
     final alto = canvasSize.y;
 
     for (final zona in zonas) {
-      if (zona is Campo) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0.145, alto * 0.489);
-          zona.size = Vector2(ancho * 0.71, alto * 0.232);
-        } else {
-          zona.position = Vector2(ancho * 0.149, alto * 0.247);
-          zona.size = Vector2(ancho * 0.71, alto * 0.232);
-        }
-      } else if (zona is Altar) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0.145, alto * 0.725);
-          zona.size = Vector2(ancho * 0.71, alto * 0.154);
-        } else {
-          zona.position = Vector2(ancho * 0.145, alto * 0.09);
-          zona.size = Vector2(ancho * 0.71, alto * 0.154);
-        }
-      } else if (zona is Inframundo) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0, alto * 0.678);
-          zona.size = Vector2(ancho * 0.112, alto * 0.201);
-        } else {
-          zona.position = Vector2(ancho * 0, alto * 0.09);
-          zona.size = Vector2(ancho * 0.112, alto * 0.201);
-        }
-      } else if (zona is Destierro) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0.895, alto * 0.678);
-          zona.size = Vector2(ancho * 0.110, alto * 0.099);
-        } else {
-          zona.position = Vector2(ancho * 0.895, alto * 0.089);
-          zona.size = Vector2(ancho * 0.110, alto * 0.099);
-        }
-      } else if (zona is Aislamiento) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0.895, alto * 0.778);
-          zona.size = Vector2(ancho * 0.110, alto * 0.099);
-        } else {
-          zona.position = Vector2(ancho * 0.895, alto * 0.19);
-          zona.size = Vector2(ancho * 0.110, alto * 0.099);
-        }
-      } else if (zona is Mazo) {
+      if (zona is Mazo) {
         if (zona.jugador) {
           zona.position = Vector2(ancho * 0.3, alto * 0.91);
           zona.size = Vector2(ancho * 0.405, alto * 0.09);
@@ -173,54 +98,151 @@ class Tablero extends FlameGame {
           zona.position = Vector2(ancho * 0.325, alto * 0.0);
           zona.size = Vector2(ancho * 0.405, alto * 0.054);
         }
-      } else if (zona is Vida) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0.75, alto * 0.92);
-          zona.size = Vector2(ancho * 0.18, alto * 0.04);
+      } else if (zona is ZonaBatalla) {
+        // Posicionamos la zona de batalla en el centro
+        zona.position = Vector2(ancho * 0.2, alto * 0.3);
+        zona.size = Vector2(ancho * 0.6, alto * 0.4);
+        // ✅ CORREGIDO: Llamar directamente a reacomodar sin hasLoaded
+        zona.reacomodar();
+      }
+    }
+
+    _reacomodarPlaceholders(ancho, alto);
+  }
+
+  void _reacomodarPlaceholders(double ancho, double alto) {
+    final zonaBatalla = zonas.whereType<ZonaBatalla>().firstOrNull;
+    if (zonaBatalla == null) return;
+
+    for (final placeholder in placeholders) {
+      if (placeholder.tipoZona == 'zona_batalla') {
+        placeholder.size = Vector2(60, 90);
+        
+        // Usamos la misma lógica de posicionamiento que ZonaBatalla
+        final isPortrait = zonaBatalla.size.y > zonaBatalla.size.x;
+        double cartaWidth = 0;
+        double cartaHeight = 0;
+        double espacio = 0;
+
+        if (isPortrait) { 
+          // Horizontal
+          cartaWidth = zonaBatalla.size.x / 3;   
+          cartaHeight = zonaBatalla.size.y / 5; 
+          espacio = (zonaBatalla.size.y - (4 * cartaHeight)) / 5;
+          
+          // Jugador (índices 0-3)
+          if (placeholder.indice < 4) {
+            final i = placeholder.indice;
+            final y = espacio * (i + 1) + cartaHeight * i;
+            final x = zonaBatalla.size.x / 2 + (zonaBatalla.size.x - cartaWidth) / 8;
+            placeholder.position = Vector2(
+              zonaBatalla.position.x + x,
+              zonaBatalla.position.y + y
+            );
+          } 
+          // Oponente (índices 4-7)
+          else {
+            final i = placeholder.indice - 4;
+            final y = espacio * (i + 1) + cartaHeight * i;
+            final x = (zonaBatalla.size.x - cartaWidth) / 8;
+            placeholder.position = Vector2(
+              zonaBatalla.position.x + x,
+              zonaBatalla.position.y + y
+            );
+          }
         } else {
-          zona.position = Vector2(ancho * 0.78, alto * 0.015);
-          zona.size = Vector2(ancho * 0.18, alto * 0.04);
-        }
-      } else if (zona is Avatar) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0, alto * 0.424);
-          zona.size = Vector2(ancho * 0.112, alto * 0.1);
-        } else {
-          zona.position = Vector2(ancho * 0.89, alto * 0.424);
-          zona.size = Vector2(ancho * 0.112, alto * 0.1);
-        }
-      } else if (zona is Tonal) {
-        if (zona.jugador) {
-          zona.position = Vector2(ancho * 0.12, alto * 0.92);
-          zona.size = Vector2(ancho * 0.15, alto * 0.04);
-        } else {
-          zona.position = Vector2(ancho * 0.14, alto * 0.015);
-          zona.size = Vector2(ancho * 0.15, alto * 0.04);
+          // Vertical
+          cartaWidth = zonaBatalla.size.x / 5; 
+          cartaHeight = zonaBatalla.size.y / 3;
+          espacio = (zonaBatalla.size.x - (4 * cartaWidth)) / 5;
+          
+          // Jugador (índices 0-3)
+          if (placeholder.indice < 4) {
+            final i = placeholder.indice;
+            final x = espacio * (i + 1) + cartaWidth * i;
+            final y = zonaBatalla.size.y / 2 + (zonaBatalla.size.y - cartaHeight) / 8;
+            placeholder.position = Vector2(
+              zonaBatalla.position.x + x,
+              zonaBatalla.position.y + y
+            );
+          } 
+          // Oponente (índices 4-7)
+          else {
+            final i = placeholder.indice - 4;
+            final x = espacio * (i + 1) + cartaWidth * i;
+            final y = (zonaBatalla.size.y - cartaHeight) / 8;
+            placeholder.position = Vector2(
+              zonaBatalla.position.x + x,
+              zonaBatalla.position.y + y
+            );
+          }
         }
       }
     }
   }
 
+  void _mostrarTodosLosPlaceholders() {
+    for (final placeholder in placeholders) {
+      placeholder.mostrar();
+    }
+  }
+
   @override
-  void onGameResize(Vector2 canvasSize) {
-    super.onGameResize(canvasSize);
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
     if (fondo != null) {
-      fondo!.size = canvasSize;
+      fondo!.size = size;
     }
-    _reacomodarZonas(canvasSize);
+    _reacomodarZonas(size);
   }
 
-  // Métodos de utilidad para gestionar cartas (opcionales)
-  void agregarCartaAlCampo(Carta carta, bool esJugador) {
-    final posicionBase = esJugador ? Vector2(400, 600) : Vector2(400, 100);
-    carta.position = posicionBase;
-    carta.mostrandoFrente = true;
-    add(carta);
+  // Métodos públicos para controlar placeholders
+  void mostrarPlaceholders(String tipoZona) {
+    for (final placeholder in placeholders) {
+      if (placeholder.tipoZona == tipoZona) {
+        placeholder.mostrar();
+      }
+    }
   }
 
-  void voltearCarta(Carta carta) {
-    if (!carta.isFlipping) {
-      carta.voltearAnimado();
+  void ocultarPlaceholders(String tipoZona) {
+    for (final placeholder in placeholders) {
+      if (placeholder.tipoZona == tipoZona) {
+        placeholder.ocultar();
+      }
     }
+  }
+
+  void togglePlaceholders(String tipoZona) {
+    for (final placeholder in placeholders) {
+      if (placeholder.tipoZona == tipoZona) {
+        if (placeholder.isVisible) {
+          placeholder.ocultar();
+        } else {
+          placeholder.mostrar();
+        }
+      }
+    }
+  }
+
+  // Método para encontrar placeholder vacío en una zona
+  PlaceholderCarta? encontrarPlaceholderVacio(String tipoZona) {
+    for (final placeholder in placeholders) {
+      if (placeholder.tipoZona == tipoZona && placeholder.isVisible) {
+        // Verificar si este placeholder está ocupado
+        bool ocupado = false;
+        for (final carta in children.whereType<Carta>()) {
+          final distancia = (carta.position - placeholder.position).length;
+          if (distancia < 30) { // Si una carta está cerca, está ocupado
+            ocupado = true;
+            break;
+          }
+        }
+        if (!ocupado) {
+          return placeholder;
+        }
+      }
+    }
+    return null;
   }
 }
