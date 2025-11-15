@@ -1,24 +1,26 @@
 import 'package:flame/components.dart';
+import 'package:flame/effects.dart';
+import 'package:flame/events.dart';
 import 'package:flutter/material.dart';
 
 // Definimos un tamaño constante para todas las cartas.
 final cartaSize = Vector2(60, 90);
 
-class Carta extends PositionComponent {
+class Carta extends PositionComponent with TapCallbacks, DragCallbacks {
   final String colorFrente;
   final String reversoPath;
-  bool mostrandoFrente = false;
-
-  
+  bool mostrandoFrente = true;
+  // Indica si la carta está siendo arrastrada (true al iniciar drag, false al terminar).
+  bool seEstaMoviendo = false;
+  // Indica si la carta está en medio de la animación de volteo.
+  bool isFlipping = false;
   late final Paint paint;
 
-  // Variable para almacenar el Sprite cargado.
+  // Sprites
   Sprite? reversoSprite;
-  Sprite? frentePaint;
-  
+  Sprite? frenteSprite;
 
   Carta({
-    // Parámetros opcionales con valores por defecto para compatibilidad
     this.colorFrente = 'default_frente.png',
     this.reversoPath = 'default_reverso.png',
     Vector2? size,
@@ -31,73 +33,144 @@ class Carta extends PositionComponent {
     paint = Paint()..color = Colors.grey;
   }
 
-  @override
-  Future<void> onLoad() async {
-    // Solo intentamos cargar si el path no es el valor por defecto.
-    if (reversoPath != 'default_reverso.png') {
-      try {
-        // Carga la imagen y la guarda en la variable 'reversoSprite'
-        reversoSprite = await Sprite.load('cartas/$reversoPath');
-      } catch (e) {
-        // Si hay un error de carga (path incorrecto), solo imprime y no crashea
-        print('ERROR al cargar el asset de la carta: $reversoPath. $e');
-      }
+  // Helper para cargar sprite con logging
+  Future<Sprite?> _tryLoadSprite(String path) async {
+    try {
+      final s = await Sprite.load(path);
+      return s;
+    } catch (e) {
+      print('[Carta] NO se pudo cargar asset: $path -> $e');
+      return null;
     }
-
-    if (colorFrente != 'default_frente.png') {
-      try {
-        // Carga la imagen y la guarda en la variable 'reversoSprite'
-        frentePaint = await Sprite.load('cartas/$colorFrente');
-      } catch (e) {
-        // Si hay un error de carga (path incorrecto), solo imprime y no crashea
-        print('ERROR al cargar el asset de la carta: $colorFrente. $e');
-      }
-    }
-
-    return super.onLoad();
   }
 
-  // Método simple para cambiar el estado de la carta.
-  void voltear() {
-    mostrandoFrente = !mostrandoFrente;
+  @override
+  Future<void> onLoad() async {
+    scale = Vector2.all(1);
+
+    if (reversoPath.isNotEmpty) {
+      reversoSprite = await _tryLoadSprite('cartas/$reversoPath');
+    }
+
+    if (colorFrente.isNotEmpty) {
+      frenteSprite = await _tryLoadSprite('cartas/$colorFrente');
+    }
+
+    await super.onLoad();
+  }
+
+  // Voltear con animación .
+  void voltearAnimado() {
+    if (isFlipping) return;
+    isFlipping = true;
+
+    // Usamos el efecto de scale en X para simular el volteo 3D.
+    final shrink = ScaleEffect.to(
+      Vector2(0, 1), // Escala a 0 en X
+      EffectController(
+        duration: 0.15,
+        curve: Curves.easeIn,
+      ),
+      onComplete: () {
+        // En el punto medio de la animación (scale.x = 0), cambiamos el estado
+        mostrandoFrente = !mostrandoFrente;
+      },
+    );
+
+    final expand = ScaleEffect.to(
+      Vector2(1, 1), // Vuelve a escala 1 en X
+      EffectController(
+        duration: 0.15,
+        curve: Curves.easeOut,
+      ),
+      onComplete: () {
+        isFlipping = false;
+      },
+    );
+
+    add(shrink);
+    // Esperamos a que termine el encogimiento para iniciar la expansión
+    Future.delayed(const Duration(milliseconds: 150), () {
+      add(expand);
+    });
   }
 
   @override
   void render(Canvas canvas) {
-    // Si está de frente (true), dibuja el rectángulo de color sólido.
+    // Dibujar según el estado.
     if (mostrandoFrente) {
-      if (frentePaint != null) {
-        frentePaint!.render(
+      if (frenteSprite != null) {
+        frenteSprite!.render(
           canvas,
           size: size,
-          overridePaint: paint,
         );
-      }
-      else {
+      } else {
         canvas.drawRect(size.toRect(), paint);
       }
-    }
-    // Si está de reverso (false)
-    else {
+    } else {
       if (reversoSprite != null) {
         reversoSprite!.render(
           canvas,
           size: size,
-          overridePaint: paint,
         );
-      }
-      // Si el Sprite es nulo (no se cargó o es la carta por defecto), dibujamos un color.
-      else {
+      } else {
         canvas.drawRect(size.toRect(), paint);
       }
     }
+  }
+
+  // --- LÓGICA DE DRAG: ---
+
+  // Cuando empieza a arrastrar (Tap sostenido)
+  @override
+  void onDragStart(DragStartEvent event) {
+    // Si la interacción es un drag, seEstaMoviendo se pone a true
+    seEstaMoviendo = true;
+
+    // Traer al frente visualmente
+    try {
+      priority = (parent?.children.isEmpty ?? true)
+          ? priority
+          : (parent?.children.length ?? priority) + 1;
+    } catch (_) {}
+
+    super.onDragStart(event);
+  }
+
+  @override
+  void onDragUpdate(DragUpdateEvent event) {
+    position += event.localDelta;
+    super.onDragUpdate(event);
+  }
+
+  @override
+  void onDragEnd(DragEndEvent event) {
+    // Al terminar de arrastrar, seEstaMoviendo vuelve a false
+    seEstaMoviendo = false;
+    super.onDragEnd(event);
+  }
+
+  // --- LÓGICA DE TAP: Solo Tap Seco ---
+
+  // Usamos onTapUp para determinar si fue un tap limpio.
+  @override
+  void onTapUp(TapUpEvent event) {
+    // Si NO se movió (fue un tap seco) Y NO está flipeando, haz el flip.
+    if (!seEstaMoviendo && !isFlipping) {
+      voltearAnimado();
+    }
+
+    // Importante: Reiniciamos seEstaMoviendo aquí también, aunque onDragEnd ya lo hizo,
+    // por si fue un toque muy rápido que no registró un DragStart .
+    seEstaMoviendo = false;
+
+    super.onTapUp(event);
   }
 }
 
 // ------------------------------------
 // ---- 4 tipos de cartas (Subclases) --
 // ------------------------------------
-// No hay cambios en la sintaxis aquí, siguen siendo fáciles de entender.
 
 class CartaGuerrero extends Carta {
   CartaGuerrero({super.position})

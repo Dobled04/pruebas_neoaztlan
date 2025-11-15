@@ -110,7 +110,7 @@ class ZonaUsuario extends PositionComponent {
     
     for (int i = 0; i < 4; i++) {
       final cementerioCarta = _crearCartaAleatoria(i + 4, Vector2.zero());
-      cementerioCarta.voltear();
+      cementerioCarta.voltearAnimado();
       cementerio.add(cementerioCarta);
       add(cementerioCarta);
       
@@ -126,7 +126,7 @@ class ZonaUsuario extends PositionComponent {
     mano.clear();
     for (int i = 0; i < 4; i++) {
       final manoCarta = _crearCartaAleatoria(i, Vector2.zero());
-      manoCarta.voltear();
+      manoCarta.voltearAnimado();
       mano.add(manoCarta);
       add(manoCarta);
     }
@@ -309,7 +309,7 @@ class ZonaUsuario extends PositionComponent {
   // AGREGAR CARTAS AL CEMENTERIO
 
   void agregarAlCementerio(Carta carta) {
-    carta.voltear();
+    carta.voltearAnimado();
     cementerio.add(carta);
     add(carta);
     _crearOverlayGris(carta);

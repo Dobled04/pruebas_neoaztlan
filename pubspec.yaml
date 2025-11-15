@@ -1,6 +1,7 @@
 name: neoaztlan
 description: Base Flutter app skeleton for the multi-team project (Flutter/Flame/Firebase).
 publish_to: "none"
+
 version: 0.1.0+1
 
 environment:
@@ -19,5 +20,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
   assets:
-    - assets/images/cartas/
+  - assets/images/cartas/
+  - assets/images/

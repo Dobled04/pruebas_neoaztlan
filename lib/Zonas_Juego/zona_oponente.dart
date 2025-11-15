@@ -104,7 +104,7 @@ class ZonaOponente extends PositionComponent {
 
     for (int i = 0; i < 4; i++) {
       final cementerioCarta = _crearCartaAleatoria(i + 4, Vector2.zero());
-      cementerioCarta.voltear(); // Voltear para que muestre el color
+      cementerioCarta.voltearAnimado(); // Voltear para que muestre el color
 
       //  Asignar prioridad basada en la posición en la pila.
       // Cuanto más alto el índice (i), más arriba en la pila y más alta la prioridad.

@@ -12,7 +12,7 @@ import 'package:neoaztlan/Componentes/vida.dart';
 import 'package:neoaztlan/Componentes/tonal.dart';
 
 class Tablero extends FlameGame {
-  SpriteComponent? fondo; // Componente para el fondo
+  SpriteComponent? fondo;
   final List<PositionComponent> zonas = [];
 
   @override
@@ -23,25 +23,17 @@ class Tablero extends FlameGame {
     final sprite = await loadSprite('Fondo_02.jpeg');
     fondo = SpriteComponent(
       sprite: sprite,
-      size: size, // ocupa toda la pantalla
+      size: size,
       position: Vector2.zero(),
     );
 
     add(fondo!);
 
     _crearZonas();
-    // Acomodar al tamaño actual
     _reacomodarZonas(size);
 
-    //añadir una carta al tablero
-    final cartaArrastrableDePrueba = CartaGuerrero(position: Vector2(300, 300));
-    add(cartaArrastrableDePrueba);
-
-    final dios = CartaDios(position: Vector2(50, 50));
-    add(dios);
-
-    final leyenda = CartaLeyenda(position: Vector2(100, 200));
-    add(leyenda);
+    // Añadir cartas de prueba con la nueva implementación
+    _agregarCartasDePrueba();
   }
 
   void _crearZonas() {
@@ -69,7 +61,7 @@ class Tablero extends FlameGame {
     final mazoJugador = Mazo(jugador: true);
     final mazoOponente = Mazo(jugador: false);
 
-    //Vida
+    // Vida
     final vidaJugador = Vida(jugador: true);
     final vidaOponente = Vida(jugador: false);
 
@@ -77,7 +69,7 @@ class Tablero extends FlameGame {
     final avatarJugador = Avatar(jugador: true);
     final avatarOponente = Avatar(jugador: false);
 
-    //Tonal
+    // Tonal
     final tonalJugador = Tonal(jugador: true);
     final tonalOponente = Tonal(jugador: false);
 
@@ -102,6 +94,30 @@ class Tablero extends FlameGame {
       tonalOponente
     ]);
     addAll(zonas);
+  }
+
+  void _agregarCartasDePrueba() {
+    // Añadir cartas de prueba con diferentes estados
+    final cartaArrastrableDePrueba = CartaGuerrero(position: Vector2(300, 300));
+    cartaArrastrableDePrueba.mostrandoFrente = true; // Mostrar frente
+    add(cartaArrastrableDePrueba);
+
+    final dios = CartaDios(position: Vector2(50, 50));
+    dios.mostrandoFrente = false; // Mostrar reverso
+    add(dios);
+
+    final leyenda = CartaLeyenda(position: Vector2(100, 200));
+    leyenda.mostrandoFrente = true; // Mostrar frente
+    add(leyenda);
+
+    // Algunas cartas adicionales para probar
+    final mito1 = CartaMito(position: Vector2(400, 300));
+    mito1.mostrandoFrente = false; // Mostrar reverso
+    add(mito1);
+
+    final guerrero2 = CartaGuerrero(position: Vector2(500, 400));
+    guerrero2.mostrandoFrente = true; // Mostrar frente
+    add(guerrero2);
   }
 
   void _reacomodarZonas(Vector2 canvasSize) {
@@ -186,15 +202,25 @@ class Tablero extends FlameGame {
   }
 
   @override
-  // Funcion para manejar el redimensionamiento de la pantalla
-  // ignore: avoid_renaming_method_parameters
   void onGameResize(Vector2 canvasSize) {
     super.onGameResize(canvasSize);
-    // Solo reajustar si el fondo ya existe
     if (fondo != null) {
       fondo!.size = canvasSize;
     }
-    // Reacomodar las zonas según el nuevo tamaño
     _reacomodarZonas(canvasSize);
+  }
+
+  // Métodos de utilidad para gestionar cartas (opcionales)
+  void agregarCartaAlCampo(Carta carta, bool esJugador) {
+    final posicionBase = esJugador ? Vector2(400, 600) : Vector2(400, 100);
+    carta.position = posicionBase;
+    carta.mostrandoFrente = true;
+    add(carta);
+  }
+
+  void voltearCarta(Carta carta) {
+    if (!carta.isFlipping) {
+      carta.voltearAnimado();
+    }
   }
 }
